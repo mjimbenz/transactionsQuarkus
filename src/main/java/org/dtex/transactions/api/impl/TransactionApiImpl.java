@@ -1,31 +1,72 @@
 package org.dtex.transactions.api.impl;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
 import org.dtex.transactions.api.TransactionApi;
+import org.dtex.transactions.api.mapper.TransactionDtoMapper;
 import org.dtex.transactions.model.TransactionType;
+import org.dtex.transactions.service.TransactionService;
+
+import java.util.stream.Collectors;
 
 @RequestScoped
 @Path("/transactions")
 public class TransactionApiImpl implements TransactionApi {
-    @Override
-    public Response cancelTransaction(String transactionId) {
-        return Response.status(Response.Status.NOT_IMPLEMENTED).build();
-    }
+
+    @Inject
+    TransactionService service;
 
     @Override
-    public Response deleteTransaction(String transactionId) {
-        return Response.status(Response.Status.NOT_IMPLEMENTED).build();
+    public Response getTransactions(TransactionType transactionType) {
+
+        var result = service.getAll(transactionType)
+                .stream()
+                .map(TransactionDtoMapper::toDto)
+                .collect(Collectors.toList());
+
+        return Response.ok(result).build();
     }
 
     @Override
     public Response getTransactionById(String transactionId) {
-        return Response.status(Response.Status.NOT_IMPLEMENTED).build();
+
+        var domain = service.getById(transactionId);
+
+        if (domain == null) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        return Response.ok(TransactionDtoMapper.toDto(domain)).build();
     }
 
     @Override
-    public Response getTransactions(TransactionType transactionType) {
-        return Response.status(Response.Status.NOT_IMPLEMENTED).build();
+    public Response deleteTransaction(String transactionId) {
+
+        var domain = service.getById(transactionId);
+        if (domain == null) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        // Soft delete
+        service.deleteById(transactionId);
+
+        return Response.noContent().build();
     }
+
+    @Override
+    public Response cancelTransaction(String transactionId) {
+
+        var domain = service.cancel(transactionId);
+
+        if (domain == null) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        var dto = TransactionDtoMapper.toDto(domain);
+
+        return Response.ok(dto).build();
+    }
+
 }

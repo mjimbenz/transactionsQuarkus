@@ -1,6 +1,9 @@
 package org.dtex.transactions.domain;
+import io.swagger.annotations.Scope;
+import jakarta.enterprise.context.ApplicationScoped;
 import org.dtex.transactions.model.FxOperationType;
 
+@ApplicationScoped
 public class TransactionFactory {
 
 
