@@ -178,11 +178,12 @@
                             <apiPackage>org.dtex.transactions.api</apiPackage>
                             <modelPackage>org.dtex.transactions.model</modelPackage>
                             <configOptions>
-                                <sourceFolder>src/gen/java/main</sourceFolder>
+                                <useTags>true</useTags>
+                                <interfaceOnly>true</interfaceOnly>
                                 <useJakartaEe>true</useJakartaEe>
                                 <openApiNullable>false</openApiNullable>
-                                <interfaceOnly>true</interfaceOnly>
                                 <returnResponse>true</returnResponse>
+                                <sourceFolder>src</sourceFolder>
                             </configOptions>
                         </configuration>
                     </execution>

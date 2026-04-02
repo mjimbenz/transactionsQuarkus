@@ -1,19 +1,20 @@
 openapi: 3.0.3
 info:
   title: Banking Transactions Microservice API
-  version: 1.2.0
+  version: 1.2.3
   description: API for registering banking transactions, including transfers and FX operations.
 
 servers:
   - url: http://localhost:8086
 
 paths:
+
   /transactions/transfers:
     post:
       summary: Register a transfer transaction between accounts
       operationId: createTransferTransaction
       tags:
-        - Transactions
+        - Transfer
       requestBody:
         required: true
         content:
@@ -39,7 +40,7 @@ paths:
       summary: Register a foreign exchange buy/sell transaction
       operationId: createFxTransaction
       tags:
-        - Transactions
+        - Fx
       requestBody:
         required: true
         content:
@@ -65,7 +66,7 @@ paths:
       summary: Retrieve all transactions with optional filters
       operationId: getTransactions
       tags:
-        - Transactions
+        - Transaction
       parameters:
         - name: transactionType
           in: query
@@ -87,7 +88,7 @@ paths:
       summary: Retrieve a transaction by ID
       operationId: getTransactionById
       tags:
-        - Transactions
+        - Transaction
       parameters:
         - name: transactionId
           in: path
@@ -112,7 +113,7 @@ paths:
       summary: Delete a transaction by ID
       operationId: deleteTransaction
       tags:
-        - Transactions
+        - Transaction
       parameters:
         - name: transactionId
           in: path
@@ -134,7 +135,7 @@ paths:
       summary: Cancel a transaction
       operationId: cancelTransaction
       tags:
-        - Transactions
+        - Transaction
       parameters:
         - name: transactionId
           in: path
@@ -208,7 +209,6 @@ components:
       properties:
         sourceAccountId:
           type: string
-          nullable: true
         operation:
           $ref: "#/components/schemas/FxOperationType"
         sourceCurrency:
