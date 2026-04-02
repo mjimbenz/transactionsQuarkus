@@ -68,11 +68,32 @@ paths:
       tags:
         - Transaction
       parameters:
-        - name: transactionType
-          in: query
+        - in: query
+          name: sourceAccountId
+          schema:
+            type: string
+          required: false
+
+        - in: query
+          name: transactionType
           schema:
             $ref: "#/components/schemas/TransactionType"
-          description: Filter by transaction type
+          required: false
+
+        - in: query
+          name: currency
+          schema:
+            type: string
+          required: false
+
+        - in: query
+          name: createdAt
+          schema:
+            type: string
+            format: date-time
+          required: false
+
+          description: Filter by
       responses:
         '200':
           description: List of transactions
@@ -246,6 +267,16 @@ components:
           nullable: true
         targetCurrency:
           type: string
+          nullable: true
+        exchangeRateUsed:
+          type: number
+          format: double
+          description: Exchange rate applied for the FX operation
+          nullable: true
+        effectiveDate:
+          type: string
+          format: date-time
+          description: Date on which the FX rate was valid
           nullable: true
         createdAt:
           type: string

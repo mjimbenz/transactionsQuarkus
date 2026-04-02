@@ -22,6 +22,11 @@ public class TransactionEntityMapper {
         e.targetCurrency = domain.getTargetCurrency();
         e.sourceAmount = domain.getSourceAmount();
 
+
+        e.exchangeRateUsed = domain.getExchangeRateUsed();
+        e.effectiveDate = domain.getEffectiveDate();
+
+
         e.createdAt = domain.getCreatedAt();
         e.updatedAt = domain.getUpdatedAt();
         return e;
@@ -41,6 +46,8 @@ public class TransactionEntityMapper {
                 .withSourceCurrency(e.sourceCurrency)
                 .withTargetCurrency(e.targetCurrency)
                 .withSourceAmount(e.sourceAmount)
+                .withExchangeRateUsed(e.exchangeRateUsed)
+                .withEffectiveDate(e.effectiveDate)
                 .withCreatedAt(e.createdAt)
                 .withUpdatedAt(e.updatedAt)
                 .build();

@@ -46,6 +46,14 @@ public class TransactionEntity {
     @Column(name = "source_amount")
     public Double sourceAmount;
 
+
+    @Column(name = "exchange_rate_used")
+    public Double exchangeRateUsed;
+
+    @Column(name = "effective_date")
+    public OffsetDateTime effectiveDate;
+
+
     @Column(name = "created_at")
     public OffsetDateTime createdAt;
 

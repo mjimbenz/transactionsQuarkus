@@ -2,10 +2,13 @@ package org.dtex.transactions.api.mapper;
 
 import org.dtex.transactions.domain.Transaction;
 import org.dtex.transactions.model.TransactionResponse;
+import java.time.OffsetDateTime;
+import java.util.Date;
 
 public class TransactionDtoMapper {
 
-    public static org.dtex.transactions.model.TransactionResponse toDto(Transaction t) {
+    public static TransactionResponse toDto(Transaction t) {
+
         if (t == null) return null;
 
         TransactionResponse dto = new TransactionResponse();
@@ -24,10 +27,19 @@ public class TransactionDtoMapper {
         dto.setTargetCurrency(t.getTargetCurrency());
         dto.setAmount(t.getSourceAmount());
 
-//        dto.setCreatedAt(t.getCreatedAt());
-//        dto.setUpdatedAt(t.getUpdatedAt());
+        dto.setExchangeRateUsed(t.getExchangeRateUsed());
+        dto.setEffectiveDate(toDate(t.getEffectiveDate()));
+
+        dto.setCreatedAt(toDate(t.getCreatedAt()));
 
         return dto;
     }
+
+    private static Date toDate(OffsetDateTime localDate) {
+        if (localDate == null) return null;
+        return Date.from(localDate.toInstant());
+
+    }
+
 }
 

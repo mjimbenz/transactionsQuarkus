@@ -9,6 +9,7 @@ import org.dtex.transactions.api.mapper.TransactionDtoMapper;
 import org.dtex.transactions.model.TransactionType;
 import org.dtex.transactions.service.TransactionService;
 
+import java.util.Date;
 import java.util.stream.Collectors;
 
 @RequestScoped
@@ -19,14 +20,20 @@ public class TransactionApiImpl implements TransactionApi {
     TransactionService service;
 
     @Override
-    public Response getTransactions(TransactionType transactionType) {
+    public Response getTransactions(
+            String sourceAccountId,
+            TransactionType transactionType,
+            String currency,
+            Date createdAt) {
 
-        var result = service.getAll(transactionType)
+
+        var list = service.getAll(sourceAccountId, transactionType, currency, createdAt)
                 .stream()
                 .map(TransactionDtoMapper::toDto)
-                .collect(Collectors.toList());
+                .toList();
 
-        return Response.ok(result).build();
+        return Response.ok(list).build();
+
     }
 
     @Override

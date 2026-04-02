@@ -9,6 +9,8 @@ import org.dtex.transactions.exception.NotFoundException;
 import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.service.TransactionService;
 
+import java.time.ZoneOffset;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,18 +23,10 @@ public class TransactionServiceImpl implements TransactionService {
     TransactionRepository repository;
 
     @Override
-    public List<Transaction> getAll(TransactionType type) {
-        List<Transaction> all = repository.findAll();
+    public List<Transaction> getAll(String sourceAccountId, TransactionType type, String currency, Date createdAt) {
 
+        return repository.findFiltered(sourceAccountId, type, currency, createdAt);
 
-        if (all == null) {
-            throw new NotFoundException("Transaction not found: ");
-        }
-
-
-        return all.stream()
-                .filter(t -> t.getTransactionType() == type)
-                .collect(Collectors.toList());
     }
 
     @Override
@@ -66,6 +60,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         try {
             t.cancel();
+
             repository.update(t);
         } catch (IllegalStateException ex) {
             throw new DomainException(ex.getMessage());

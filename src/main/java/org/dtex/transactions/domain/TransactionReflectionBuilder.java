@@ -67,6 +67,16 @@ public class TransactionReflectionBuilder {
         return this;
     }
 
+    public TransactionReflectionBuilder withExchangeRateUsed(Double value) {
+        set("exchangeRateUsed", value);
+        return this;
+    }
+
+    public TransactionReflectionBuilder withEffectiveDate(OffsetDateTime value) {
+        set("effectiveDate", value);
+        return this;
+    }
+
     public TransactionReflectionBuilder withCreatedAt(OffsetDateTime value) {
         set("createdAt", value);
         return this;

@@ -3,6 +3,8 @@ import io.swagger.annotations.Scope;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.dtex.transactions.model.FxOperationType;
 
+import java.time.OffsetDateTime;
+
 @ApplicationScoped
 public class TransactionFactory {
 
@@ -22,19 +24,25 @@ public class TransactionFactory {
     }
 
     public Transaction createFx(
+
             String sourceAccountId,
             FxOperationType operation,
             String sourceCurrency,
             String targetCurrency,
-            Double amount) {
-
+            Double sourceAmount,
+            Double exchangeRateUsed,
+            OffsetDateTime effectiveDate
+    ) {
         return Transaction.createFx(
                 sourceAccountId,
                 operation,
                 sourceCurrency,
                 targetCurrency,
-                amount
+                sourceAmount,
+                exchangeRateUsed,
+                effectiveDate
         );
+
     }
 
 }

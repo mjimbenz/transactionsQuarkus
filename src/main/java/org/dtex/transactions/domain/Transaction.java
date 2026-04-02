@@ -1,6 +1,7 @@
 package org.dtex.transactions.domain;
 
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -20,6 +21,10 @@ public class Transaction {
     private String destinationAccountId;
     private Double amount;
     private String currency;
+
+    private Double exchangeRateUsed;
+    private OffsetDateTime effectiveDate;
+
 
     // FX fields
     private FxOperationType fxOperation;
@@ -61,25 +66,25 @@ public class Transaction {
     }
 
     public static Transaction createFx(
+
             String sourceAccountId,
-            org.dtex.transactions.model.FxOperationType operation,
+            FxOperationType operation,
             String sourceCurrency,
             String targetCurrency,
-            Double sourceAmount) {
+            Double sourceAmount,
+            Double exchangeRateUsed,
+            OffsetDateTime effectiveDate
+    ) {
 
-        if (sourceAmount == null || sourceAmount <= 0) {
-            throw new DomainException("Source amount must be greater than zero");
-        }
+        if (sourceAmount == null || sourceAmount <= 0)
+            throw new IllegalArgumentException("Source amount must be greater than zero");
 
         Transaction t = new Transaction();
         t.transactionId = UUID.randomUUID().toString();
 
-        // Map FxOperationType → TransactionType
-        if (operation == FxOperationType.BUY) {
-            t.transactionType = TransactionType.FX_BUY;
-        } else {
-            t.transactionType = TransactionType.FX_SELL;
-        }
+        t.transactionType = operation == FxOperationType.BUY ?
+                TransactionType.FX_BUY :
+                TransactionType.FX_SELL;
 
         t.status = TransactionStatus.PENDING;
 
@@ -88,11 +93,16 @@ public class Transaction {
         t.sourceCurrency = sourceCurrency;
         t.targetCurrency = targetCurrency;
         t.sourceAmount = sourceAmount;
+        t.currency = sourceCurrency;
+        // ✅ Nuevos campos
+        t.exchangeRateUsed = exchangeRateUsed;
+        t.effectiveDate = effectiveDate;
 
         t.createdAt = OffsetDateTime.now();
         t.updatedAt = t.createdAt;
 
         return t;
+
     }
 
     // ======= DOMAIN BEHAVIOR =======
@@ -133,5 +143,11 @@ public class Transaction {
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
 
+    public OffsetDateTime getEffectiveDate() {
+        return effectiveDate;
+    }
 
+    public Double getExchangeRateUsed() {
+        return exchangeRateUsed;
+    }
 }

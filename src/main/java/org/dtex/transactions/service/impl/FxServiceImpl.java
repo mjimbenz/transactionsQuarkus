@@ -13,9 +13,11 @@ import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.service.FxService;
 import org.dtex.transactions.model.FxTransactionRequest;
 import org.dtex.transactions.model.FxOperationType;
+import org.dtex.transactions.service.impl.dto.AppliedRateRespose;
 
-import java.math.BigDecimal;
-import java.util.Objects;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 @ApplicationScoped
 public class FxServiceImpl implements FxService {
@@ -38,7 +40,7 @@ public class FxServiceImpl implements FxService {
         validateAmount(request.getSourceAmount());
 
         var rate = fetchExchangeRate();
-        double appliedRate = determineAppliedRate(request.getOperation(),request.getSourceAmount(), rate);
+        AppliedRateRespose appliedRate = determineAppliedRate(request, rate);
         return persistFxTransaction(request, appliedRate);
 
     }
@@ -74,36 +76,51 @@ public class FxServiceImpl implements FxService {
     }
 
 
-    private double determineAppliedRate(
-            FxOperationType op,
-            double sourceAmount,
+    private AppliedRateRespose determineAppliedRate(
+            FxTransactionRequest req,
             ExchangeRateResponse rate
     ) {
-        return switch (op) {
+
+        OffsetDateTime effectiveDateTime =
+                rate.fecha() != null
+                        ? LocalDate.parse(rate.fecha().toString()).atStartOfDay().atOffset(ZoneOffset.of("-05:00"))
+                        : null;
+
+        return switch (req.getOperation()) {
             case BUY -> {
                 if (rate.venta() == null || rate.venta().doubleValue() <= 0) {
                     throw new DomainException("Invalid 'venta' exchange rate");
                 }
-                yield sourceAmount / rate.venta().doubleValue();
+                yield AppliedRateRespose.builder()
+                        .amount(req.getSourceAmount() / rate.venta().doubleValue())
+                        .rateApplied(rate.venta().doubleValue())
+                        .effectiveDate(effectiveDateTime)
+                        .build();
             }
             case SELL -> {
                 if (rate.compra() == null || rate.compra().doubleValue() <= 0) {
                     throw new DomainException("Invalid 'compra' exchange rate");
                 }
-                yield sourceAmount * rate.compra().doubleValue();
+                yield AppliedRateRespose.builder()
+                        .amount(req.getSourceAmount() * rate.venta().doubleValue())
+                        .rateApplied(rate.venta().doubleValue())
+                        .effectiveDate(effectiveDateTime)
+                        .build();
             }
         };
     }
 
 
-    private Transaction persistFxTransaction(FxTransactionRequest request, double targetAmount) {
+    private Transaction persistFxTransaction(FxTransactionRequest request, AppliedRateRespose appliedRateRespose) {
 
         Transaction t = factory.createFx(
                 request.getSourceAccountId(),
                 request.getOperation(),
                 request.getSourceCurrency(),
                 request.getTargetCurrency(),
-                targetAmount
+                appliedRateRespose.amount(),
+                appliedRateRespose.rateApplied(),
+                appliedRateRespose.effectiveDate()
         );
 
 
