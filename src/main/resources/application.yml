@@ -1,0 +1,48 @@
+quarkus:
+
+  http:
+    port: 8086
+
+
+  smallrye-openapi:
+    path: "/openapi"
+    enable: true
+
+  swagger-ui:
+    always-include: true
+    path: "/swagger-ui"
+
+
+    datasource:
+    username: postgres
+    password: ${DB_PASSWORD}
+    jdbc:
+      url: jdbc:postgresql://localhost:5432/db_movement_service
+    devservices:
+      enabled: true
+      db-name: db_movement_service
+      port: 5432
+      image-name: postgres:16-alpine
+  hibernate-orm:
+    database:
+      generation: update
+  log:
+    sql: true
+    format-sql: true
+    bind-parameters: true
+
+  tls:
+    insecure:
+      trust-all: true
+      hostname-verification-algorithm: NONE
+
+  rest-client:
+    eapi-tipo-cambio:
+      url: https://free.e-api.net.pe
+      scope: Singleton
+      tls-configuration-name: insecure
+
+    dummyjson-api:
+      url: https://dummyjson.com
+      scope: Singleton
+      tls-configuration-name: insecure

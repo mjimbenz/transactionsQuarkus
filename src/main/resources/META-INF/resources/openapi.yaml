@@ -1,0 +1,269 @@
+openapi: 3.0.3
+info:
+  title: Banking Transactions Microservice API
+  version: 1.2.0
+  description: API for registering banking transactions, including transfers and FX operations.
+
+servers:
+  - url: http://localhost:8086
+
+paths:
+  /transactions/transfers:
+    post:
+      summary: Register a transfer transaction between accounts
+      operationId: createTransferTransaction
+      tags:
+        - Transactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferTransactionRequest"
+      responses:
+        '201':
+          description: Transfer transaction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        '400':
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions/fx:
+    post:
+      summary: Register a foreign exchange buy/sell transaction
+      operationId: createFxTransaction
+      tags:
+        - Transactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxTransactionRequest"
+      responses:
+        '201':
+          description: FX transaction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        '400':
+          description: Invalid FX transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions:
+    get:
+      summary: Retrieve all transactions with optional filters
+      operationId: getTransactions
+      tags:
+        - Transactions
+      parameters:
+        - name: transactionType
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionType"
+          description: Filter by transaction type
+      responses:
+        '200':
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionResponse"
+
+  /transactions/{transactionId}:
+    get:
+      summary: Retrieve a transaction by ID
+      operationId: getTransactionById
+      tags:
+        - Transactions
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Delete a transaction by ID
+      operationId: deleteTransaction
+      tags:
+        - Transactions
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Transaction deleted
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions/{transactionId}/cancel:
+    post:
+      summary: Cancel a transaction
+      operationId: cancelTransaction
+      tags:
+        - Transactions
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Transaction canceled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+
+    TransactionType:
+      type: string
+      enum:
+        - TRANSFER
+        - FX_BUY
+        - FX_SELL
+
+    TransactionStatus:
+      type: string
+      enum:
+        - PENDING
+        - COMPLETED
+        - CANCELED
+
+    TransferTransactionRequest:
+      type: object
+      required:
+        - sourceAccountId
+        - destinationAccountId
+        - amount
+        - currency
+      properties:
+        sourceAccountId:
+          type: string
+        destinationAccountId:
+          type: string
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+          description: ISO 4217 currency code
+
+    FxOperationType:
+      type: string
+      enum:
+        - BUY
+        - SELL
+
+    FxTransactionRequest:
+      type: object
+      required:
+        - sourceAccountId
+        - operation
+        - sourceCurrency
+        - targetCurrency
+        - sourceAmount
+      properties:
+        sourceAccountId:
+          type: string
+          nullable: true
+        operation:
+          $ref: "#/components/schemas/FxOperationType"
+        sourceCurrency:
+          type: string
+        targetCurrency:
+          type: string
+        sourceAmount:
+          type: number
+          format: double
+
+    TransactionResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+        transactionType:
+          $ref: "#/components/schemas/TransactionType"
+        status:
+          $ref: "#/components/schemas/TransactionStatus"
+        sourceAccountId:
+          type: string
+          nullable: true
+        destinationAccountId:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          format: double
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        sourceCurrency:
+          type: string
+          nullable: true
+        targetCurrency:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - errorCode
+        - message
+      properties:
+        errorCode:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
