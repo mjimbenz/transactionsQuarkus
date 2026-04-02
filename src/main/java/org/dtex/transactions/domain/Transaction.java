@@ -29,7 +29,7 @@ public class Transaction {
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
-    private Transaction() {}
+    public Transaction() {}
 
     // ======= FACTORY METHODS =======
 
