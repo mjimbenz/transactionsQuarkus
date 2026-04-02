@@ -37,7 +37,7 @@ quarkus:
       hostname-verification-algorithm: NONE
 
   rest-client:
-    eapi-tipo-cambio:
+    exchange-rate-api:
       url: https://free.e-api.net.pe
       scope: Singleton
       tls-configuration-name: insecure
