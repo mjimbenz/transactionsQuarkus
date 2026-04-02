@@ -4,6 +4,7 @@ package org.dtex.transactions.domain;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import org.dtex.transactions.exception.DomainException;
 import org.dtex.transactions.model.TransactionType;
 import org.dtex.transactions.model.TransactionStatus;
 import org.dtex.transactions.model.FxOperationType;
@@ -40,7 +41,7 @@ public class Transaction {
             String currency) {
 
         if (amount == null || amount <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than zero");
+            throw new DomainException("Amount must be greater than zero");
         }
 
         Transaction t = new Transaction();
@@ -67,7 +68,7 @@ public class Transaction {
             Double sourceAmount) {
 
         if (sourceAmount == null || sourceAmount <= 0) {
-            throw new IllegalArgumentException("Source amount must be greater than zero");
+            throw new DomainException("Source amount must be greater than zero");
         }
 
         Transaction t = new Transaction();
@@ -98,7 +99,7 @@ public class Transaction {
 
     public void cancel() {
         if (this.status == TransactionStatus.COMPLETED) {
-            throw new IllegalStateException("Cannot cancel a completed transaction");
+            throw new DomainException("Cannot cancel a completed transaction");
         }
         this.status = TransactionStatus.CANCELED;
         this.updatedAt = OffsetDateTime.now();
@@ -106,7 +107,7 @@ public class Transaction {
 
     public void complete() {
         if (this.status == TransactionStatus.CANCELED) {
-            throw new IllegalStateException("Cannot complete a canceled transaction");
+            throw new DomainException("Cannot complete a canceled transaction");
         }
         this.status = TransactionStatus.COMPLETED;
         this.updatedAt = OffsetDateTime.now();

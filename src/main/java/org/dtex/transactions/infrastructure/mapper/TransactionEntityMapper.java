@@ -28,9 +28,6 @@ public class TransactionEntityMapper {
     }
 
     public static Transaction toDomain(TransactionEntity e) {
-        // IMPORTANTE:
-        // El dominio solo se construye desde sus fábricas
-        // Por eso reconstruimos manualmente el objeto
 
         Transaction t = new TransactionReflectionBuilder()
                 .withTransactionId(e.transactionId)
