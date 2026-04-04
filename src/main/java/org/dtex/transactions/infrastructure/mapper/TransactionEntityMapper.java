@@ -7,87 +7,70 @@ import org.dtex.transactions.infrastructure.entity.TransactionEntity;
 /**
  * Mapper responsible for converting between domain {@link Transaction}
  * aggregates and persistence {@link TransactionEntity} objects.
- *
- * <p>This class ensures that the domain layer remains persistence-agnostic,
- * following Clean Architecture / Hexagonal Architecture principles.</p>
- *
- * <p>All mappings must remain symmetrical and deterministic. New fields must
- * always be added consistently in both directions.</p>
  */
 public final class TransactionEntityMapper {
 
-    private TransactionEntityMapper() {
-        // Utility class — prevents instantiation
-    }
+    private TransactionEntityMapper() {}
 
-    /**
-     * Converts a domain {@link Transaction} aggregate into a persistence {@link TransactionEntity}.
-     *
-     * @param domain the domain transaction to convert
-     * @return the mapped JPA entity
-     */
+    // -------------------------------------------------------------------------
+    //  DOMAIN → ENTITY
+    // -------------------------------------------------------------------------
     public static TransactionEntity toEntity(Transaction domain) {
         if (domain == null) return null;
 
         TransactionEntity e = new TransactionEntity();
-        e.transactionId = domain.getTransactionId();
-        e.transactionType = enumToString(domain.getTransactionType());
-        e.status = enumToString(domain.getStatus());
 
-        e.sourceAccountId = domain.getSourceAccountId();
-        e.destinationAccountId = domain.getDestinationAccountId();
-        e.amount = domain.getAmount();
-        e.currency = domain.getCurrency();
+        e.setTransactionId(domain.getTransactionId());
+        e.setTransactionType(enumToString(domain.getTransactionType()));
+        e.setStatus(enumToString(domain.getStatus()));
 
-        e.fxOperation = enumToString(domain.getFxOperation());
-        e.sourceCurrency = domain.getSourceCurrency();
-        e.targetCurrency = domain.getTargetCurrency();
-        e.sourceAmount = domain.getSourceAmount();
+        e.setSourceAccountId(domain.getSourceAccountId());
+        e.setDestinationAccountId(domain.getDestinationAccountId());
+        e.setAmount(domain.getAmount());
+        e.setCurrency(domain.getCurrency());
 
-        e.exchangeRateUsed = domain.getExchangeRateUsed();
-        e.effectiveDate = domain.getEffectiveDate();
+        e.setFxOperation(enumToString(domain.getFxOperation()));
+        e.setSourceCurrency(domain.getSourceCurrency());
+        e.setTargetCurrency(domain.getTargetCurrency());
+        e.setSourceAmount(domain.getSourceAmount());
+        e.setExchangeRateUsed(domain.getExchangeRateUsed());
+        e.setEffectiveDate(domain.getEffectiveDate());
 
-        e.createdAt = domain.getCreatedAt();
-        e.updatedAt = domain.getUpdatedAt();
+        e.setCreatedAt(domain.getCreatedAt());
+        e.setUpdatedAt(domain.getUpdatedAt());
 
         return e;
     }
 
-    /**
-     * Converts a JPA {@link TransactionEntity} into a domain {@link Transaction} aggregate.
-     *
-     * <p>Uses {@link TransactionReflectionBuilder} to reconstruct an immutable
-     * domain object including private fields.</p>
-     *
-     * @param e the JPA entity
-     * @return the reconstructed domain aggregate
-     */
+    // -------------------------------------------------------------------------
+    //  ENTITY → DOMAIN
+    // -------------------------------------------------------------------------
     public static Transaction toDomain(TransactionEntity e) {
         if (e == null) return null;
 
         return new TransactionReflectionBuilder()
-                .withTransactionId(e.transactionId)
-                .withTransactionType(e.transactionType)
-                .withStatus(e.status)
-                .withSourceAccountId(e.sourceAccountId)
-                .withDestinationAccountId(e.destinationAccountId)
-                .withAmount(e.amount)
-                .withCurrency(e.currency)
-                .withFxOperation(e.fxOperation)
-                .withSourceCurrency(e.sourceCurrency)
-                .withTargetCurrency(e.targetCurrency)
-                .withSourceAmount(e.sourceAmount)
-                .withExchangeRateUsed(e.exchangeRateUsed)
-                .withEffectiveDate(e.effectiveDate)
-                .withCreatedAt(e.createdAt)
-                .withUpdatedAt(e.updatedAt)
+                .withTransactionId(e.getTransactionId())
+                .withTransactionType(e.getTransactionType())
+                .withStatus(e.getStatus())
+                .withSourceAccountId(e.getSourceAccountId())
+                .withDestinationAccountId(e.getDestinationAccountId())
+                .withAmount(e.getAmount())
+                .withCurrency(e.getCurrency())
+
+                .withFxOperation(e.getFxOperation())
+                .withSourceCurrency(e.getSourceCurrency())
+                .withTargetCurrency(e.getTargetCurrency())
+                .withSourceAmount(e.getSourceAmount())
+
+                .withExchangeRateUsed(e.getExchangeRateUsed())
+                .withEffectiveDate(e.getEffectiveDate())
+
+                .withCreatedAt(e.getCreatedAt())
+                .withUpdatedAt(e.getUpdatedAt())
                 .build();
     }
 
-    // ---------------------------------------------------------
-    // UTILITIES
-    // ---------------------------------------------------------
-
+    // -------------------------------------------------------------------------
     private static String enumToString(Enum<?> enumValue) {
         return enumValue != null ? enumValue.name() : null;
     }

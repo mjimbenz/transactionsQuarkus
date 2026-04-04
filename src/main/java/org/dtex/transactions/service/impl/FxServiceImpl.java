@@ -152,6 +152,7 @@ public class FxServiceImpl implements FxService {
         Transaction t = factory.createFx(
                 request.getSourceAccountId(),
                 request.getOperation(),
+
                 request.getSourceCurrency(),
                 request.getTargetCurrency(),
                 appliedRate.amount(),
