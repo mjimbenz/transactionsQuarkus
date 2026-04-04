@@ -11,7 +11,14 @@ import org.dtex.transactions.service.TransactionService;
 
 import java.util.Date;
 import java.util.stream.Collectors;
-
+/**
+ * REST endpoint implementation for general transaction operations.
+ *
+ * <p>This API layer exposes read and write operations for transactions,
+ * delegating business logic to {@link TransactionService}. It handles
+ * input validation, HTTP formatting, and mapping domain objects to DTOs
+ * using {@link TransactionDtoMapper}.</p>
+ */
 @RequestScoped
 @Path("/transactions")
 public class TransactionApiImpl implements TransactionApi {
@@ -19,6 +26,10 @@ public class TransactionApiImpl implements TransactionApi {
     @Inject
     TransactionService service;
 
+
+    // ------------------------------------------------------
+    // GET FILTERED TRANSACTIONS
+    // ------------------------------------------------------
     @Override
     public Response getTransactions(
             String sourceAccountId,
@@ -36,6 +47,10 @@ public class TransactionApiImpl implements TransactionApi {
 
     }
 
+
+    // ------------------------------------------------------
+    // GET TRANSACTION BY ID
+    // ------------------------------------------------------
     @Override
     public Response getTransactionById(String transactionId) {
 
@@ -47,6 +62,12 @@ public class TransactionApiImpl implements TransactionApi {
 
         return Response.ok(TransactionDtoMapper.toDto(domain)).build();
     }
+
+
+
+    // ------------------------------------------------------
+    // SOFT DELETE TRANSACTION
+    // ------------------------------------------------------
 
     @Override
     public Response deleteTransaction(String transactionId) {
@@ -61,6 +82,11 @@ public class TransactionApiImpl implements TransactionApi {
 
         return Response.noContent().build();
     }
+
+
+    // ------------------------------------------------------
+    // CANCEL TRANSACTION
+    // ------------------------------------------------------
 
     @Override
     public Response cancelTransaction(String transactionId) {
