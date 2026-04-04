@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "TransactionCreatedEvent",
+  "namespace": "com.dtex.transactions.events",
+  "fields": [
+    {"name": "transactionId", "type": "string"},
+    {"name": "transactionType", "type": "string"},
+    {"name": "sourceAccountId", "type": ["null", "string"], "default": null},
+    {"name": "destinationAccountId", "type": ["null", "string"], "default": null},
+    {"name": "sourceAmount", "type": ["null", "string"], "default": null},
+    {"name": "exchangeRateUsed", "type": ["null", "string"], "default": null},
+    {"name": "effectiveDate", "type": ["null", "string"], "default": null},
+    {"name": "createdAt", "type": "string"}
+  ]
+}

@@ -1,5 +1,6 @@
 package org.dtex.transactions.domain;
 
+import org.dtex.transactions.exception.DomainException;
 import org.dtex.transactions.model.TransactionStatus;
 import org.dtex.transactions.model.TransactionType;
 import org.dtex.transactions.model.FxOperationType;
@@ -97,7 +98,7 @@ public class TransactionReflectionBuilder {
             f.setAccessible(true);
             f.set(t, value);
         } catch (Exception ex) {
-            throw new RuntimeException(ex);
+            throw new DomainException(ex.getMessage());
         }
     }
 

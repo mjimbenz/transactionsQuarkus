@@ -1,48 +1,81 @@
+
+kafka:
+  bootstrap:
+    servers: localhost:9092
+
+schema:
+  registry:
+    url: http://localhost:8081
 quarkus:
 
   http:
     port: 8086
 
+  devservices:
+    enabled: false
 
-  smallrye-openapi:
-    path: "/openapi"
-    enable: true
-
-  swagger-ui:
-    always-include: true
-    path: "/swagger-ui"
-
-
-    datasource:
+  datasource:
+    db-kind: postgresql
     username: postgres
-    password: ${DB_PASSWORD}
+    password: postgres
     jdbc:
-      url: jdbc:postgresql://localhost:5432/db_movement_service
-    devservices:
-      enabled: true
-      db-name: db_movement_service
-      port: 5432
-      image-name: postgres:16-alpine
+      url: jdbc:postgresql://localhost:5432/transactions_db
+
   hibernate-orm:
     database:
       generation: update
-  log:
-    sql: true
-    format-sql: true
-    bind-parameters: true
+
+  rest-client:
+    exchange-rate-api:
+      url: https://free.e-api.net.pe
+      connect-timeout: 5000
+      read-timeout: 5000
+      scope: jakarta.enterprise.context.ApplicationScoped
+      tls-configuration-name: insecure
 
   tls:
     insecure:
       trust-all: true
       hostname-verification-algorithm: NONE
 
-  rest-client:
-    exchange-rate-api:
-      url: https://free.e-api.net.pe
-      scope: Singleton
-      tls-configuration-name: insecure
+mp:
+  messaging:
+    outgoing:
+      transactions-out:
+        connector: smallrye-kafka
+        topic: transactions-created
+        key:
+          serializer: org.apache.kafka.common.serialization.StringSerializer
+        value:
+          serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+        schema:
+          registry:
+            url: http://localhost:8081
 
-    dummyjson-api:
-      url: https://dummyjson.com
-      scope: Singleton
-      tls-configuration-name: insecure
+      transactions-canceled-out:
+        connector: smallrye-kafka
+        topic: transactions-canceled
+        key:
+          serializer: org.apache.kafka.common.serialization.StringSerializer
+        value:
+          serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+        schema:
+          registry:
+            url: http://localhost:8081
+
+
+    incoming:
+      transactions-in:
+        connector: smallrye-kafka
+        topic: transactions-canceled
+        key:
+          deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        value:
+          deserializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        schema:
+          registry:
+            url: http://localhost:8081
+        auto:
+          offset:
+            reset: earliest
+

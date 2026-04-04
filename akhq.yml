@@ -1,0 +1,41 @@
+akhq:
+  server:
+    servlet:
+      context-path: /
+
+  connections:
+    kafka-cluster:
+      properties:
+        bootstrap.servers: "kafka:29092"
+
+      schema-registry:
+        url: "http://schema-registry:8081"
+
+  security:
+    default-group: admin
+
+    basic-auth:
+      - username: admin
+        password: admin
+        groups:
+          - admin
+
+  groups:
+    admin:
+      roles:
+        - topic/read
+        - topic/write
+        - topic/produce
+        - topic/delete
+        - topic/config/update
+
+        - cluster/read
+
+        - group/read
+        - group/delete
+
+        - registry/read
+        - registry/write
+
+        - acl/read
+        - acl/write

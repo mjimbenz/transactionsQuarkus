@@ -1,6 +1,7 @@
 package org.dtex.transactions.service.impl;
 
 
+import com.dtex.transactions.events.TransactionCanceledEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.dtex.transactions.domain.Transaction;
@@ -9,6 +10,9 @@ import org.dtex.transactions.exception.BadRequestException;
 import org.dtex.transactions.exception.DomainException;
 import org.dtex.transactions.infrastructure.exchangerate.ExchangeRateAdapter;
 import org.dtex.transactions.infrastructure.exchangerate.dto.ExchangeRateResponse;
+import org.dtex.transactions.infrastructure.kafka.AvroMapper;
+import org.dtex.transactions.infrastructure.kafka.TransactionCanceledProducer;
+import org.dtex.transactions.infrastructure.kafka.TransactionProducer;
 import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.service.FxService;
 import org.dtex.transactions.model.FxTransactionRequest;
@@ -31,6 +35,16 @@ public class FxServiceImpl implements FxService {
     @Inject
     TransactionFactory factory;
 
+
+    @Inject
+    TransactionProducer producer;
+    @Inject
+    TransactionCanceledProducer producerC;
+
+    @Inject
+    AvroMapper eMaper;
+
+
     @Override
     public Transaction createFxOperation(FxTransactionRequest request) {
 
@@ -41,6 +55,7 @@ public class FxServiceImpl implements FxService {
 
         var rate = fetchExchangeRate();
         AppliedRateRespose appliedRate = determineAppliedRate(request, rate);
+
         return persistFxTransaction(request, appliedRate);
 
     }
@@ -123,6 +138,11 @@ public class FxServiceImpl implements FxService {
                 appliedRateRespose.effectiveDate()
         );
 
+        producer.publish(t);
+
+        for (int i = 1; i <= 1000; i++) {
+            producerC.send();
+        }
 
         repository.save(t);
         return t;

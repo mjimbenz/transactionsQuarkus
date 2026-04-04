@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "TransactionCanceledEvent",
+  "namespace": "com.dtex.transactions.events",
+  "fields": [
+    {"name": "transactionId", "type": "string"},
+    {"name": "status", "type": "string"},
+    {"name": "canceledAt", "type": "string"}
+  ]
+}
