@@ -18,7 +18,7 @@ public class FxApiImpl implements FxApi {
 
     @Override
     public Response createFxTransaction(FxTransactionRequest request) {
-        var domain = service.createFxOperation(request);
+        var domain = service.create(request);
         var dto = TransactionDtoMapper.toDto(domain);
         return Response.status(Response.Status.CREATED).entity(dto).build();
     }

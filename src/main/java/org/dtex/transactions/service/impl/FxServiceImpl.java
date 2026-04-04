@@ -1,9 +1,8 @@
 package org.dtex.transactions.service.impl;
 
-
-import com.dtex.transactions.events.TransactionCanceledEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+
 import org.dtex.transactions.domain.Transaction;
 import org.dtex.transactions.domain.TransactionFactory;
 import org.dtex.transactions.exception.BadRequestException;
@@ -15,51 +14,56 @@ import org.dtex.transactions.infrastructure.kafka.TransactionCanceledProducer;
 import org.dtex.transactions.infrastructure.kafka.TransactionProducer;
 import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.service.FxService;
+
 import org.dtex.transactions.model.FxTransactionRequest;
 import org.dtex.transactions.model.FxOperationType;
-import org.dtex.transactions.service.impl.dto.AppliedRateRespose;
+import org.dtex.transactions.service.impl.dto.AppliedRateResponse;
+
+import org.jboss.logging.Logger;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
+/**
+ * Implementation of FX operations service.
+ * Handles validation, exchange rate retrieval, transaction creation and publication.
+ */
 @ApplicationScoped
 public class FxServiceImpl implements FxService {
 
-    @Inject
-    TransactionRepository repository;
+    private static final Logger LOG = Logger.getLogger(FxServiceImpl.class);
 
-    @Inject
-    ExchangeRateAdapter exchangeRatePort;
-
-    @Inject
-    TransactionFactory factory;
-
-
-    @Inject
-    TransactionProducer producer;
-    @Inject
-    TransactionCanceledProducer producerC;
-
-    @Inject
-    AvroMapper eMaper;
-
+    @Inject TransactionRepository repository;
+    @Inject ExchangeRateAdapter exchangeRatePort;
+    @Inject TransactionFactory factory;
+    @Inject TransactionProducer producer;
+    @Inject TransactionCanceledProducer producerC;
+    @Inject AvroMapper eMaper;
 
     @Override
-    public Transaction createFxOperation(FxTransactionRequest request) {
+    public Transaction create(FxTransactionRequest request) {
 
+        LOG.info("Processing FX operation request...");
 
         validateRequestNotNull(request);
         validateOperation(request.getOperation());
         validateAmount(request.getSourceAmount());
 
-        var rate = fetchExchangeRate();
-        AppliedRateRespose appliedRate = determineAppliedRate(request, rate);
+        ExchangeRateResponse rate = fetchExchangeRate();
+        AppliedRateResponse appliedRate = determineAppliedRate(request, rate);
 
-        return persistFxTransaction(request, appliedRate);
+        Transaction result = persistFxTransaction(request, appliedRate);
 
+        LOG.infof("FX Operation successfully created. transactionId=%s",
+                result.getTransactionId());
+
+        return result;
     }
 
+    // -----------------------------
+    // VALIDATION
+    // -----------------------------
 
     private void validateRequestNotNull(FxTransactionRequest request) {
         if (request == null) {
@@ -67,13 +71,11 @@ public class FxServiceImpl implements FxService {
         }
     }
 
-
     private void validateOperation(FxOperationType op) {
         if (op == null) {
             throw new BadRequestException("FX operation must be BUY or SELL");
         }
     }
-
 
     private void validateAmount(Double amount) {
         if (amount == null || amount <= 0) {
@@ -81,71 +83,86 @@ public class FxServiceImpl implements FxService {
         }
     }
 
+    // -----------------------------
+    // EXCHANGE RATE
+    // -----------------------------
 
     private ExchangeRateResponse fetchExchangeRate() {
-        var rate = exchangeRatePort.getTodayRate();
+        LOG.debug("Fetching today's exchange rate...");
+
+        ExchangeRateResponse rate = exchangeRatePort.getTodayRate();
+
         if (rate == null) {
+            LOG.error("Failed to obtain exchange rate");
             throw new DomainException("Unable to fetch exchange rate");
         }
+
         return rate;
     }
 
-
-    private AppliedRateRespose determineAppliedRate(
+    private AppliedRateResponse determineAppliedRate(
             FxTransactionRequest req,
             ExchangeRateResponse rate
     ) {
+        LOG.debugf("Determining applied rate for operation=%s", req.getOperation());
 
         OffsetDateTime effectiveDateTime =
                 rate.fecha() != null
-                        ? LocalDate.parse(rate.fecha().toString()).atStartOfDay().atOffset(ZoneOffset.of("-05:00"))
+                        ? LocalDate.parse(rate.fecha().toString())
+                        .atStartOfDay()
+                        .atOffset(ZoneOffset.of("-05:00"))
                         : null;
 
         return switch (req.getOperation()) {
+
             case BUY -> {
-                if (rate.venta() == null || rate.venta().doubleValue() <= 0) {
+                Double venta = rate.venta().doubleValue();
+                if (venta == null || venta <= 0) {
                     throw new DomainException("Invalid 'venta' exchange rate");
                 }
-                yield AppliedRateRespose.builder()
-                        .amount(req.getSourceAmount() / rate.venta().doubleValue())
-                        .rateApplied(rate.venta().doubleValue())
+                yield AppliedRateResponse.builder()
+                        .amount(req.getSourceAmount() / venta)
+                        .rateApplied(venta)
                         .effectiveDate(effectiveDateTime)
                         .build();
             }
+
             case SELL -> {
-                if (rate.compra() == null || rate.compra().doubleValue() <= 0) {
+                Double compra = rate.compra().doubleValue();
+                if (compra == null || compra <= 0) {
                     throw new DomainException("Invalid 'compra' exchange rate");
                 }
-                yield AppliedRateRespose.builder()
-                        .amount(req.getSourceAmount() * rate.venta().doubleValue())
-                        .rateApplied(rate.venta().doubleValue())
+                yield AppliedRateResponse.builder()
+                        .amount(req.getSourceAmount() * compra)
+                        .rateApplied(compra)
                         .effectiveDate(effectiveDateTime)
                         .build();
             }
         };
     }
 
+    // -----------------------------
+    // PERSIST & PUBLISH
+    // -----------------------------
 
-    private Transaction persistFxTransaction(FxTransactionRequest request, AppliedRateRespose appliedRateRespose) {
+    private Transaction persistFxTransaction(FxTransactionRequest request, AppliedRateResponse appliedRate) {
+
+        LOG.info("Creating FX transaction entity...");
 
         Transaction t = factory.createFx(
                 request.getSourceAccountId(),
                 request.getOperation(),
                 request.getSourceCurrency(),
                 request.getTargetCurrency(),
-                appliedRateRespose.amount(),
-                appliedRateRespose.rateApplied(),
-                appliedRateRespose.effectiveDate()
+                appliedRate.amount(),
+                appliedRate.rateApplied(),
+                appliedRate.effectiveDate()
         );
 
+        LOG.infof("Publishing event for transactionId=%s", t.getTransactionId());
         producer.publish(t);
-
-        for (int i = 1; i <= 1000; i++) {
-            producerC.send();
-        }
-
         repository.save(t);
+
         return t;
     }
-
 }

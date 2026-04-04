@@ -18,7 +18,7 @@ public class TransferApiImpl implements TransferApi {
 
     @Override
     public Response createTransferTransaction(TransferTransactionRequest request) {
-        var domain = service.createTransfer(request);
+        var domain = service.create(request);
         var dto = TransactionDtoMapper.toDto(domain);
         return Response.status(Response.Status.CREATED).entity(dto).build();
     }
