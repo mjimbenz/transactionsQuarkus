@@ -71,7 +71,7 @@ public class TransactionServiceImpl implements TransactionService {
             throw new NotFoundException("Transaction not found: " + id);
         }
 
-        repository.delete(id);
+        repository.softDelete(id);
         LOG.infof("Transaction deleted successfully. id=%s", id);
     }
 

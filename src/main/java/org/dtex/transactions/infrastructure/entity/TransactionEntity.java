@@ -1,62 +1,73 @@
 package org.dtex.transactions.infrastructure.entity;
 
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.OffsetDateTime;
 
+/**
+ * JPA entity representing a persisted Transaction.
+ *
+ * <p>This entity models the database schema and should remain free of business
+ * logic. Mapping to domain aggregates must be performed in a mapper class.</p>
+ */
+
 @Entity
 @Table(name = "transactions")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class TransactionEntity {
 
     @Id
-    @Column(name = "transaction_id")
-    public String transactionId;
+    @Column(name = "transaction_id", nullable = false, updatable = false)
+    private String transactionId;
 
     @Column(name = "transaction_type", nullable = false)
-    public String transactionType;
+    private String transactionType;
 
     @Column(name = "status", nullable = false)
-    public String status;
+    private String status;
 
     @Column(name = "source_account_id")
-    public String sourceAccountId;
+    private String sourceAccountId;
 
     @Column(name = "destination_account_id")
-    public String destinationAccountId;
+    private String destinationAccountId;
 
     @Column(name = "amount")
-    public Double amount;
+    private Double amount;
 
     @Column(name = "currency")
-    public String currency;
+    private String currency;
 
     @Column(name = "fx_operation")
-    public String fxOperation;
+    private String fxOperation;
 
     @Column(name = "source_currency")
-    public String sourceCurrency;
+    private String sourceCurrency;
 
     @Column(name = "target_currency")
-    public String targetCurrency;
+    private String targetCurrency;
 
     @Column(name = "source_amount")
-    public Double sourceAmount;
-
+    private Double sourceAmount;
 
     @Column(name = "exchange_rate_used")
-    public Double exchangeRateUsed;
+    private Double exchangeRateUsed;
 
     @Column(name = "effective_date")
-    public OffsetDateTime effectiveDate;
+    private OffsetDateTime effectiveDate;
 
-
-    @Column(name = "created_at")
-    public OffsetDateTime createdAt;
+    @Column(name = "created_at", nullable = false)
+    private OffsetDateTime createdAt;
 
     @Column(name = "updated_at")
-    public OffsetDateTime updatedAt;
+    private OffsetDateTime updatedAt;
+
+
 }
