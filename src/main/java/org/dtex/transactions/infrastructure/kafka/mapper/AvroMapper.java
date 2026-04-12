@@ -1,4 +1,4 @@
-package org.dtex.transactions.infrastructure.kafka;
+package org.dtex.transactions.infrastructure.kafka.mapper;
 
 import com.dtex.transactions.events.TransactionCreatedEvent;
 import jakarta.enterprise.context.ApplicationScoped;

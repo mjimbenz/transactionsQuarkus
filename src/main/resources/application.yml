@@ -1,15 +1,21 @@
 
 kafka:
   bootstrap:
-    servers: localhost:9092
+    servers: "PLAINTEXT://kafka:9092"
 
 schema:
   registry:
-    url: http://localhost:8081
+    url: http://schema-registry:8081
 quarkus:
-
   http:
     port: 8086
+
+  swagger-ui:
+    always-include: true
+
+  smallrye-openapi:
+    enable: true
+
 
   devservices:
     enabled: false
@@ -19,7 +25,7 @@ quarkus:
     username: postgres
     password: postgres
     jdbc:
-      url: jdbc:postgresql://localhost:5432/transactions_db
+      url: jdbc:postgresql://postgres:5432/transactions_db
 
   hibernate-orm:
     database:
@@ -37,45 +43,3 @@ quarkus:
     insecure:
       trust-all: true
       hostname-verification-algorithm: NONE
-
-mp:
-  messaging:
-    outgoing:
-      transactions-out:
-        connector: smallrye-kafka
-        topic: transactions-created
-        key:
-          serializer: org.apache.kafka.common.serialization.StringSerializer
-        value:
-          serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
-        schema:
-          registry:
-            url: http://localhost:8081
-
-      transactions-canceled-out:
-        connector: smallrye-kafka
-        topic: transactions-canceled
-        key:
-          serializer: org.apache.kafka.common.serialization.StringSerializer
-        value:
-          serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
-        schema:
-          registry:
-            url: http://localhost:8081
-
-
-    incoming:
-      transactions-in:
-        connector: smallrye-kafka
-        topic: transactions-canceled
-        key:
-          deserializer: org.apache.kafka.common.serialization.StringDeserializer
-        value:
-          deserializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
-        schema:
-          registry:
-            url: http://localhost:8081
-        auto:
-          offset:
-            reset: earliest
-

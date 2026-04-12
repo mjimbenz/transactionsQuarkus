@@ -9,9 +9,9 @@ import org.dtex.transactions.exception.BadRequestException;
 import org.dtex.transactions.exception.DomainException;
 import org.dtex.transactions.infrastructure.exchangerate.ExchangeRateAdapter;
 import org.dtex.transactions.infrastructure.exchangerate.dto.ExchangeRateResponse;
-import org.dtex.transactions.infrastructure.kafka.AvroMapper;
-import org.dtex.transactions.infrastructure.kafka.TransactionCanceledProducer;
-import org.dtex.transactions.infrastructure.kafka.TransactionProducer;
+import org.dtex.transactions.infrastructure.kafka.mapper.AvroMapper;
+//import org.dtex.transactions.infrastructure.kafka.TransactionCanceledProducer;
+//import org.dtex.transactions.infrastructure.kafka.TransactionProducer;
 import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.service.FxService;
 
@@ -19,6 +19,7 @@ import org.dtex.transactions.model.FxTransactionRequest;
 import org.dtex.transactions.model.FxOperationType;
 import org.dtex.transactions.service.impl.dto.AppliedRateResponse;
 
+import org.dtex.transactions.service.messaging.TransactionProducerKafkaService;
 import org.jboss.logging.Logger;
 
 import java.time.LocalDate;
@@ -37,8 +38,10 @@ public class FxServiceImpl implements FxService {
     @Inject TransactionRepository repository;
     @Inject ExchangeRateAdapter exchangeRatePort;
     @Inject TransactionFactory factory;
-    @Inject TransactionProducer producer;
-    @Inject TransactionCanceledProducer producerC;
+    @Inject
+    TransactionProducerKafkaService transactionProducerKafkaService;
+//    @Inject TransactionProducer producer;
+//    @Inject TransactionCanceledProducer producerC;
     @Inject AvroMapper eMaper;
 
     @Override
@@ -161,7 +164,8 @@ public class FxServiceImpl implements FxService {
         );
 
         LOG.infof("Publishing event for transactionId=%s", t.getTransactionId());
-        producer.publish(t);
+        transactionProducerKafkaService.sendTransaction(t);
+//        producer.publish(t);
         repository.save(t);
 
         return t;
