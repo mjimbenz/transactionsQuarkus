@@ -1,0 +1,47 @@
+
+kafka:
+  bootstrap:
+    servers: "PLAINTEXT://localhost:9092"
+
+schema:
+  registry:
+    url: http://localhost:8081
+quarkus:
+  http:
+    port: 8086
+
+  swagger-ui:
+    always-include: true
+
+  smallrye-openapi:
+    enable: true
+
+
+  devservices:
+    enabled: false
+
+  datasource:
+    db-kind: postgresql
+    username: postgres
+    password: postgres
+    jdbc:
+      url: jdbc:postgresql://localhost:5432/transactions_db
+
+  hibernate-orm:
+    database:
+      generation: update
+
+  rest-client:
+    exchange-rate-api:
+      url: https://free.e-api.net.pe
+      connect-timeout: 5000
+      read-timeout: 5000
+      scope: jakarta.enterprise.context.ApplicationScoped
+      tls-configuration-name: insecure
+
+  tls:
+    insecure:
+      trust-all: true
+      hostname-verification-algorithm: NONE
+
+

@@ -1,74 +1,87 @@
+# 📘 Transactions Microservice – Architecture & Deployment Guide
 
-# 📘 Transactions Microservice – Deployment & Architecture Guide
-
-Microservicio encargado de gestionar transacciones financieras (FX y Transferencias), integrado con:
+This microservice manages financial transactions (FX and Transfers).  
+It integrates with:
 
 - ✅ PostgreSQL
-- ✅ Kafka + Schema Registry (Avro)
+- ✅ Apache Kafka
+- ✅ Confluent Schema Registry (Avro)
 - ✅ Zookeeper
-- ✅ AKHQ (UI para Kafka)
-- ✅ API externa de tipo de cambio
-- ✅ Arquitectura Hexagonal (Domain / Application / Infrastructure)
+- ✅ AKHQ (Kafka UI)
+- ✅ External Exchange‑Rate REST API
+- ✅ Hexagonal Architecture (Ports & Adapters)
+- ✅ Virtual Threads (Project Loom) for high‑concurrency Kafka consumers
 
 ---
 
-# 🧩 Arquitectura Hexagonal
+# 🧩 Hexagonal Architecture Overview
 
-El diseño sigue el patrón **Hexagonal (Ports & Adapters)**, lo que permite:
+The service follows **Hexagonal Architecture (Ports & Adapters)**, ensuring:
 
-- Aislar la lógica del dominio
-- Intercambiar infraestructura sin afectar el dominio
-- Separar Application Services, API, Domain y Adapters
-----
-# 🚀 1. Requisitos
-
-- Docker 20+
-- Docker Compose 3.9+
-- Java 17+
-- Maven 3.8+
-- Puertos:
-    - 8086 → Microservicio
-    - 5432 → PostgreSQL
-    - 9092 → Kafka
-    - 8081 → Schema Registry
-    - 8089 → AKHQ
+- Isolation of domain logic
+- Replaceable infrastructure components
+- Independent domain, application, and infrastructure layers
+- Maintainability and testability
 
 ---
 
-# 🏗️ 2. Infraestructura (docker-compose)
+# 🚀 1. Requirements
 
-Ejecutar:
+| Component | Version |
+|----------|---------|
+| Docker | 20+ |
+| Docker Compose | 3.9+ |
+| Java | 17+ |
+| Maven | 3.8+ |
+
+**Ports used:**
+
+| Service | Port |
+|---------|-------|
+| Microservice | `8086` |
+| PostgreSQL | `5432` |
+| Kafka Broker | `9092` |
+| Schema Registry | `8081` |
+| AKHQ | `8089` |
+
+---
+
+# 🏗️ 2. Infrastructure (docker-compose)
+
+Start infrastructure:
 
 ```bash
 docker-compose up -d
 ```
 
-Ver contenedores:
+Check running services:
 
 ```bash
 docker ps
 ```
 
-Servicios incluidos:
+### ✅ Provided Services
 
-| Servicio | Puerto | Descripción |
-|----------|--------|-------------|
-| Postgres | 5432 | Base de datos |
-| Zookeeper | 2181 | Coordina Kafka |
-| Kafka | 9092 / 29092 | Broker de eventos |
-| Schema Registry | 8081 | Maneja schemas Avro |
-| AKHQ | 8089 | UI para Kafka |
+| Service | Port | Description |
+|---------|------|-------------|
+| PostgreSQL | 5432 | Transaction database |
+| Zookeeper | 2181 | Kafka coordination |
+| Kafka Broker | 9092 / 29092 | Event streaming |
+| Schema Registry | 8081 | Avro schema store |
+| AKHQ | 8089 | Kafka UI |
 
 ---
 
-# ⚙️ 3. Configuración del Microservicio (`application.yml`)
+# ⚙️ 3. Microservice Configuration (`application.yml`)
 
-### ✅ HTTP
+### ✅ HTTP Server
+
 ```
 quarkus.http.port = 8086
 ```
 
 ### ✅ PostgreSQL
+
 ```
 jdbc:postgresql://localhost:5432/transactions_db
 ```
@@ -76,22 +89,25 @@ jdbc:postgresql://localhost:5432/transactions_db
 ### ✅ Kafka – Outgoing (Producers)
 
 Topics:
+
 - `transactions-created`
 - `transactions-canceled`
 
+Config:
+
 ```
-value.serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
-schema.registry.url: http://localhost:8081
+value.serializer=io.confluent.kafka.serializers.KafkaAvroSerializer
+schema.registry.url=http://localhost:8081
 ```
 
 ### ✅ Kafka – Incoming (Consumer)
 
 ```
-transactions-in:
-  value.deserializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
+value.deserializer=io.confluent.kafka.serializers.KafkaAvroDeserializer
+enable.auto.commit=false
 ```
 
-### ✅ Exchange Rate REST Client
+### ✅ Exchange‑Rate REST Client
 
 ```
 rest-client.exchange-rate-api.url = https://free.e-api.net.pe
@@ -99,19 +115,22 @@ rest-client.exchange-rate-api.url = https://free.e-api.net.pe
 
 ---
 
-# ▶️ 4. Ejecutar el Microservicio
+# ▶️ 4. Running the Microservice
 
-### ✅ Modo desarrollo
+### ✅ Development Mode
+
 ```bash
 ./mvnw quarkus:dev
 ```
 
-Disponible en:
+Available at:
+
 ```
 http://localhost:8086
 ```
 
-### ✅ Producción
+### ✅ Production Build
+
 ```bash
 ./mvnw clean package -DskipTests
 java -jar target/quarkus-app/quarkus-run.jar
@@ -119,14 +138,18 @@ java -jar target/quarkus-app/quarkus-run.jar
 
 ---
 
-# 📡 5. Endpoints (OpenAPI)
+# 📡 5. API Endpoints (OpenAPI)
 
-Swagger UI disponible en:
+Swagger UI:
+
 ```
 http://localhost:8086/q/swagger-ui
 ```
 
-## ✅ POST /transactions/fx
+---
+
+## ✅ Create FX Transaction
+**POST /transactions/fx**
 
 ```json
 {
@@ -138,7 +161,10 @@ http://localhost:8086/q/swagger-ui
 }
 ```
 
-## ✅ POST /transactions/transfers
+---
+
+## ✅ Create Transfer Transaction
+**POST /transactions/transfers**
 
 ```json
 {
@@ -149,62 +175,125 @@ http://localhost:8086/q/swagger-ui
 }
 ```
 
-## ✅ GET /transactions
+---
+
+## ✅ List Transactions
+**GET /transactions**
 
 ```
 /transactions?sourceAccountId=A001&type=FX_SELL&currency=PEN&createdAt=2026-04-04
 ```
 
-## ✅ GET /transactions/{id}
+---
 
-Devuelve el detalle.
+## ✅ Get Transaction by ID
+**GET /transactions/{id}**
+
+Returns full transaction details.
 
 ---
 
-# 🔎 6. AKHQ – Navegación Kafka UI
+# 🔄 6. Kafka Event Flow
 
-Ingresar a:
+### ✅ Outgoing Events
+| Event | Topic | Description |
+|-------|--------|-------------|
+| `TransactionCreatedEvent` | `transactions-created` | Emitted when a transaction is created |
+| `TransactionCanceledEvent` | `transactions-canceled` | Emitted when cancellation is requested |
+
+### ✅ Incoming Events (Consumer)
+| Event | Topic | Description |
+|-------|--------|-------------|
+| `TransactionCanceledEvent` | `transactions-canceled` | Consumer processes cancellations |
+
+---
+
+# ☠️ 7. Dead Letter Queue (DLQ)
+
+Failed cancellations are redirected to:
+
+```
+transactions-canceled-dlq
+```
+
+Contains:
+
+- Original message
+- Diagnostic headers
+- Partition & offset
+- Error timestamp
+
+---
+
+# 🔎 8. AKHQ – Kafka UI
+
+Open:
+
 ```
 http://localhost:8089
 ```
 
-Puedes ver:
+You can monitor:
+
 - Topics
-- Mensajes Avro
-- Schemas
-- Consumer Groups
+- Avro messages
+- Schema Registry
+- Consumer groups
+- DLQ events
 
 ---
 
-# 🛠️ 7. Troubleshooting
+# 🛠️ 9. Troubleshooting
 
-### ❌ Kafka no arranca
+### ❌ Kafka does not start
 ```bash
 docker logs kafka
 ```
 
-### ❌ Postgres rechaza conexión
+### ❌ PostgreSQL rejects connection
 ```bash
 docker-compose down -v
 docker-compose up -d
 ```
 
-### ❌ Avro error
-Verificar:
-- Schema Registry en `http://localhost:8081`
+### ❌ Avro errors
+Check Schema Registry:
+
+```
+http://localhost:8081/subjects
+```
+
+Ensure schemas exist for:
+- `transactions-created-value`
+- `transactions-canceled-value`
+- `transactions-canceled-dlq-value`
 
 ---
 
-# 📴 8. Apagar Infraestructura
+# 💤 10. Shutdown
+
+Stop all containers:
 
 ```bash
 docker-compose down
 ```
 
-Para borrar volúmenes:
+Remove volumes:
+
 ```bash
 docker-compose down -v
 ```
 
 ---
 
+# ✅ Summary
+
+This microservice delivers a robust transactional workflow with:
+
+- Kafka events
+- Avro schemas
+- DLQ strategy
+- Project Loom virtual threads
+- Clean hexagonal architecture
+
+Designed for high performance, reliability, and maintainability.
