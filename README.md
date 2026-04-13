@@ -1,66 +1,299 @@
-# transactions
+# 📘 Transactions Microservice – Architecture & Deployment Guide
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+This microservice manages financial transactions (FX and Transfers).  
+It integrates with:
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+- ✅ PostgreSQL
+- ✅ Apache Kafka
+- ✅ Confluent Schema Registry (Avro)
+- ✅ Zookeeper
+- ✅ AKHQ (Kafka UI)
+- ✅ External Exchange‑Rate REST API
+- ✅ Hexagonal Architecture (Ports & Adapters)
+- ✅ Virtual Threads (Project Loom) for high‑concurrency Kafka consumers
 
-## Running the application in dev mode
+---
 
-You can run your application in dev mode that enables live coding using:
+# 🧩 Hexagonal Architecture Overview
 
-```shell script
-./mvnw quarkus:dev
+The service follows **Hexagonal Architecture (Ports & Adapters)**, ensuring:
+
+- Isolation of domain logic
+- Replaceable infrastructure components
+- Independent domain, application, and infrastructure layers
+- Maintainability and testability
+
+---
+
+# 🚀 1. Requirements
+
+| Component | Version |
+|----------|---------|
+| Docker | 20+ |
+| Docker Compose | 3.9+ |
+| Java | 17+ |
+| Maven | 3.8+ |
+
+**Ports used:**
+
+| Service | Port |
+|---------|-------|
+| Microservice | `8086` |
+| PostgreSQL | `5432` |
+| Kafka Broker | `9092` |
+| Schema Registry | `8081` |
+| AKHQ | `8089` |
+
+---
+
+# 🏗️ 2. Infrastructure (docker-compose)
+
+Start infrastructure:
+
+```bash
+docker-compose up -d
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+Check running services:
 
-## Packaging and running the application
-
-The application can be packaged using:
-
-```shell script
-./mvnw package
+```bash
+docker ps
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+### ✅ Provided Services
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+| Service | Port | Description |
+|---------|------|-------------|
+| PostgreSQL | 5432 | Transaction database |
+| Zookeeper | 2181 | Kafka coordination |
+| Kafka Broker | 9092 / 29092 | Event streaming |
+| Schema Registry | 8081 | Avro schema store |
+| AKHQ | 8089 | Kafka UI |
 
-If you want to build an _über-jar_, execute the following command:
+---
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
+# ⚙️ 3. Microservice Configuration (`application.yml`)
+
+### ✅ HTTP Server
+
+```
+quarkus.http.port = 8086
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+### ✅ PostgreSQL
 
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
+```
+jdbc:postgresql://localhost:5432/transactions_db
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+### ✅ Kafka – Outgoing (Producers)
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
+Topics:
+
+- `transactions-created`
+- `transactions-canceled`
+
+Config:
+
+```
+value.serializer=io.confluent.kafka.serializers.KafkaAvroSerializer
+schema.registry.url=http://localhost:8081
 ```
 
-You can then execute your native executable with: `./target/transactions-1.0.0-SNAPSHOT-runner`
+### ✅ Kafka – Incoming (Consumer)
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
+```
+value.deserializer=io.confluent.kafka.serializers.KafkaAvroDeserializer
+enable.auto.commit=false
+```
 
-## Related Guides
+### ✅ Exchange‑Rate REST Client
 
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
+```
+rest-client.exchange-rate-api.url = https://free.e-api.net.pe
+```
 
-## Provided Code
+---
 
-### REST
+# ▶️ 4. Running the Microservice
 
-Easily start your REST Web Services
+### ✅ Development Mode
 
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+```bash
+mvn clean compile quarkus:dev "-Dquarkus.profile=local"
+```
+
+Available at:
+
+```
+http://localhost:8086
+```
+
+### ✅ Production Build
+
+```bash
+./mvnw clean package -DskipTests
+java -jar target/quarkus-app/quarkus-run.jar
+```
+
+---
+
+# 📡 5. API Endpoints (OpenAPI)
+
+Swagger UI:
+
+```
+http://localhost:8086/q/swagger-ui
+```
+
+---
+
+## ✅ Create FX Transaction
+**POST /transactions/fx**
+
+```json
+{
+  "sourceAccountId": "12345",
+  "operation": "BUY",
+  "sourceCurrency": "USD",
+  "targetCurrency": "PEN",
+  "sourceAmount": 100
+}
+```
+
+---
+
+## ✅ Create Transfer Transaction
+**POST /transactions/transfers**
+
+```json
+{
+  "sourceAccountId": "A001",
+  "destinationAccountId": "A002",
+  "amount": 500,
+  "currency": "USD"
+}
+```
+
+---
+
+## ✅ List Transactions
+**GET /transactions**
+
+```
+/transactions?sourceAccountId=A001&type=FX_SELL&currency=PEN&createdAt=2026-04-04
+```
+
+---
+
+## ✅ Get Transaction by ID
+**GET /transactions/{id}**
+
+Returns full transaction details.
+
+---
+
+# 🔄 6. Kafka Event Flow
+
+### ✅ Outgoing Events
+| Event | Topic | Description |
+|-------|--------|-------------|
+| `TransactionCreatedEvent` | `transactions-created` | Emitted when a transaction is created |
+| `TransactionCanceledEvent` | `transactions-canceled` | Emitted when cancellation is requested |
+
+### ✅ Incoming Events (Consumer)
+| Event | Topic | Description |
+|-------|--------|-------------|
+| `TransactionCanceledEvent` | `transactions-canceled` | Consumer processes cancellations |
+
+---
+
+# ☠️ 7. Dead Letter Queue (DLQ)
+
+Failed cancellations are redirected to:
+
+```
+transactions-canceled-dlq
+```
+
+Contains:
+
+- Original message
+- Diagnostic headers
+- Partition & offset
+- Error timestamp
+
+---
+
+# 🔎 8. AKHQ – Kafka UI
+
+Open:
+
+```
+http://localhost:8089
+```
+
+You can monitor:
+
+- Topics
+- Avro messages
+- Schema Registry
+- Consumer groups
+- DLQ events
+
+---
+
+# 🛠️ 9. Troubleshooting
+
+### ❌ Kafka does not start
+```bash
+docker logs kafka
+```
+
+### ❌ PostgreSQL rejects connection
+```bash
+docker-compose down -v
+docker-compose up -d
+```
+
+### ❌ Avro errors
+Check Schema Registry:
+
+```
+http://localhost:8081/subjects
+```
+
+Ensure schemas exist for:
+- `transactions-created-value`
+- `transactions-canceled-value`
+- `transactions-canceled-dlq-value`
+
+---
+
+# 💤 10. Shutdown
+
+Stop all containers:
+
+```bash
+docker-compose down
+```
+
+Remove volumes:
+
+```bash
+docker-compose down -v
+```
+
+---
+
+# ✅ Summary
+
+This microservice delivers a robust transactional workflow with:
+
+- Kafka events
+- Avro schemas
+- DLQ strategy
+- Project Loom virtual threads
+- Clean hexagonal architecture
+
+Designed for high performance, reliability, and maintainability.
