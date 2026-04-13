@@ -9,6 +9,7 @@ import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.model.TransferTransactionRequest;
 import org.dtex.transactions.service.TransferService;
 
+import org.dtex.transactions.service.messaging.TransactionProducerKafkaService;
 import org.jboss.logging.Logger;
 
 import java.util.Objects;
@@ -24,6 +25,8 @@ public class TransferServiceImpl implements TransferService {
 
     @Inject
     TransactionRepository repository;
+    @Inject
+    TransactionProducerKafkaService transactionProducerKafkaService;
 
     @Inject
     TransactionFactory factory;
@@ -49,7 +52,7 @@ public class TransferServiceImpl implements TransferService {
         );
 
         repository.save(transaction);
-
+        transactionProducerKafkaService.sendTransaction(transaction);
         LOG.infof("Transfer transaction created successfully. transactionId=%s",
                 transaction.getTransactionId());
 

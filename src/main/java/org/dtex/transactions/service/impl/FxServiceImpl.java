@@ -40,9 +40,6 @@ public class FxServiceImpl implements FxService {
     @Inject TransactionFactory factory;
     @Inject
     TransactionProducerKafkaService transactionProducerKafkaService;
-//    @Inject TransactionProducer producer;
-//    @Inject TransactionCanceledProducer producerC;
-    @Inject AvroMapper eMaper;
 
     @Override
     public Transaction create(FxTransactionRequest request) {
@@ -165,7 +162,6 @@ public class FxServiceImpl implements FxService {
 
         LOG.infof("Publishing event for transactionId=%s", t.getTransactionId());
         transactionProducerKafkaService.sendTransaction(t);
-//        producer.publish(t);
         repository.save(t);
 
         return t;
