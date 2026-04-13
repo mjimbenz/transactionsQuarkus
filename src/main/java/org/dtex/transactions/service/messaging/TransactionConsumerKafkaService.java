@@ -73,59 +73,47 @@ public class TransactionConsumerKafkaService {
 
         consumer.subscribe(Collections.singletonList(INPUT_TOPIC));
 
-        Thread.ofVirtual().start(this::mainLoop);
-    }
+        workerPool.submit(()->{
+            LOGGER.info("✅ Kafka main loop active.");
 
-    /**
-     * Main Kafka consumer loop.
-     *
-     * <p>Responsibilities:
-     * <ul>
-     *   <li>Polls messages from Kafka</li>
-     *   <li>Dispatches processing tasks to virtual threads</li>
-     *   <li>Waits for all tasks to complete using CompletableFuture</li>
-     *   <li>Commits offsets safely from this thread only</li>
-     * </ul>
-     *
-     * <p>This pattern preserves KafkaConsumer thread-safety while maximizing concurrency.
-     */
-    private void mainLoop() {
-        LOGGER.info("✅ Kafka main loop active.");
+            while (running) {
+                try {
+                    var records = consumer.poll(Duration.ofSeconds(1));
 
-        while (running) {
-            try {
-                var records = consumer.poll(Duration.ofSeconds(1));
+                    if (records.isEmpty()) continue;
 
-                if (records.isEmpty()) continue;
+                    LOGGER.infof("📦 Received %d messages", records.count());
 
-                LOGGER.infof("📦 Received %d messages", records.count());
+                    // Convert Iterable → List explicitly (Kafka may return Iterable depending on version)
+                    var iterable = records.records(INPUT_TOPIC);
+                    List<ConsumerRecord<String, TransactionCanceledEvent>> topicRecords = new ArrayList<>();
+                    iterable.forEach(topicRecords::add);
 
-                // Convert Iterable → List explicitly (Kafka may return Iterable depending on version)
-                var iterable = records.records(INPUT_TOPIC);
-                List<ConsumerRecord<String, TransactionCanceledEvent>> topicRecords = new ArrayList<>();
-                iterable.forEach(topicRecords::add);
+                    // Parallel message processing using Loom + CompletableFuture
+                    List<CompletableFuture<Void>> futures = topicRecords.stream()
+                            .map(record ->
+                                    CompletableFuture.runAsync(() -> processRecordSafely(record), workerPool)
+                            )
+                            .toList();
 
-                // Parallel message processing using Loom + CompletableFuture
-                List<CompletableFuture<Void>> futures = topicRecords.stream()
-                        .map(record ->
-                                CompletableFuture.runAsync(() -> processRecordSafely(record), workerPool)
-                        )
-                        .toList();
+                    // Wait for all tasks without blocking platform threads
+                    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 
-                // Wait for all tasks without blocking platform threads
-                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+                    // Only the poll thread should commit offsets
+                    consumer.commitAsync();
+                    LOGGER.info("✅ Offsets committed.");
 
-                // Only the poll thread should commit offsets
-                consumer.commitAsync();
-                LOGGER.info("✅ Offsets committed.");
-
-            } catch (Exception e) {
-                LOGGER.error("❌ Error in Kafka main loop: " + e.getMessage(), e);
+                } catch (Exception e) {
+                    LOGGER.error("❌ Error in Kafka main loop: " + e.getMessage(), e);
+                    terminate();
+                }
             }
-        }
 
-        LOGGER.info("🛑 Kafka consumer loop terminated.");
+            LOGGER.info("🛑 Kafka consumer loop terminated.");
+        });
     }
+
+
 
     /**
      * Wrapper for safe record processing.

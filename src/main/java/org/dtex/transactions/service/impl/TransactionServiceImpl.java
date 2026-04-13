@@ -11,6 +11,7 @@ import org.dtex.transactions.infrastructure.repository.TransactionRepository;
 import org.dtex.transactions.model.TransactionType;
 import org.dtex.transactions.service.TransactionService;
 
+import org.dtex.transactions.service.messaging.TransactionCProducerKafkaService;
 import org.jboss.logging.Logger;
 
 import java.util.Date;
@@ -26,6 +27,9 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Inject
     TransactionRepository repository;
+
+    @Inject
+    TransactionCProducerKafkaService producerKafkaService;
 
     /**
      * Returns a filtered list of transactions based on optional parameters.
@@ -70,8 +74,7 @@ public class TransactionServiceImpl implements TransactionService {
             LOG.warnf("Attempt to delete non-existing transaction: %s", id);
             throw new NotFoundException("Transaction not found: " + id);
         }
-        t.cancel();
-        repository.update(t);
+        producerKafkaService.sendTransaction(t);
         LOG.infof("Transaction deleted successfully. id=%s", id);
     }
 
@@ -93,7 +96,6 @@ public class TransactionServiceImpl implements TransactionService {
         try {
             t.cancel();
             repository.update(t);
-
             LOG.infof("Transaction canceled successfully. id=%s", id);
 
         } catch (IllegalStateException ex) {
